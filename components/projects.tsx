@@ -1,12 +1,38 @@
 "use client";
+import Image from "next/image";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import Link from "next/link";
-import { sectors } from "@/lib/content";
-import { Arrow } from "./site";
+import { workCategories, workPhotos, workPhotoSrc, type WorkCategory } from "@/lib/work-photos";
+import { ProjectArrow } from "./site";
+
+type Filter = WorkCategory | "all";
+
 export default function Projects() {
-  const params = useSearchParams();
-  const initial = params.get("category")?.toUpperCase();
-  const [filter, setFilter] = useState(initial && ["COMMERCIAL", "RESIDENTIAL", "SPECIALTY"].includes(initial) ? initial : "ALL");
-  return <><div className="filters" aria-label="Filter project types">{["ALL", "COMMERCIAL", "RESIDENTIAL", "SPECIALTY"].map(item => <button aria-pressed={filter === item} className={filter === item ? "selected" : ""} key={item} onClick={() => setFilter(item)}>{item === "ALL" ? "All spaces" : item.toLowerCase()}</button>)}</div><div className="portfolio-grid">{sectors.filter(s => filter === "ALL" || s.tag === filter).map(s => <article key={s.name}><div className="project-image"><img src={s.image} alt={`Illustrative ${s.name.toLowerCase()}`} /><span className="image-tag">ILLUSTRATIVE</span></div><div className="portfolio-content"><span className="eyebrow">{s.tag}</span><h3>{s.name}</h3><p>{s.scope}</p><Link className="text-link" href={`/contact?service=${encodeURIComponent(s.name)}`}>Discuss a similar project <Arrow diagonal /></Link></div></article>)}</div></>;
+  const category = useSearchParams().get("category");
+  const initial = workCategories.find(item => item.id === category)?.id ?? "all";
+  return <Gallery key={initial} initial={initial} />;
+}
+
+function Gallery({ initial }: { initial: Filter }) {
+  const [filter, setFilter] = useState<Filter>(initial);
+  const photos = workPhotos.filter(photo => filter === "all" || photo.category === filter);
+  return <>
+    <div className="filters" role="group" aria-label="Filter jobsite photos">
+      {([{ id: "all", label: "All photos" }, ...workCategories] as const).map(item => <button type="button" aria-pressed={filter === item.id} className={filter === item.id ? "selected" : ""} key={item.id} onClick={() => setFilter(item.id)}>{item.label}</button>)}
+    </div>
+    <div className="portfolio-grid">
+      {photos.map(photo => <article key={photo.id}>
+        <a className="project-card" href={workPhotoSrc(photo.id)} aria-label={`View larger photo: ${photo.title}`}>
+          <div className="project-image">
+            <Image src={workPhotoSrc(photo.id)} alt={photo.alt} fill sizes="(max-width: 520px) 88vw, 44vw" />
+            <ProjectArrow />
+          </div>
+          <div className="portfolio-content">
+            <span className="eyebrow">{workCategories.find(item => item.id === photo.category)?.label}</span>
+            <h3>{photo.title}</h3>
+          </div>
+        </a>
+      </article>)}
+    </div>
+  </>;
 }
